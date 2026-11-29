@@ -51,7 +51,6 @@ export function Layout({
           className="wordmark"
           id="tour-home"
           onClick={() => onNavigate('dashboard')}
-          aria-label="Badyet home"
         >
           <span className="wordmark-line">
             Badyet<span className="wordmark-period">.</span>
@@ -96,7 +95,6 @@ export function Layout({
             className="wordmark wordmark-sm"
             id="tour-home-mobile"
             onClick={() => onNavigate('dashboard')}
-            aria-label="Badyet home"
           >
             <span className="wordmark-line">
               Badyet<span className="wordmark-period">.</span>
