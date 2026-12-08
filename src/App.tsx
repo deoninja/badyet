@@ -215,7 +215,9 @@ export default function App() {
         ) : null}
 
         {route === 'setup' ? (
-          <Setup settings={data.settings}             onSave={saveSetup}
+          <Setup
+            settings={data.settings}
+            onSave={saveSetup}
             onReset={resetAll}
             onStartTour={handleStartTour}
             onOpenLegal={() => setRoute('legal')}
@@ -228,7 +230,7 @@ export default function App() {
 
       <InstallPrompt />
       <Analytics />
-        
+
       {showTour ? (
         <OnboardingTour onClose={handleTourClose} />
       ) : null}

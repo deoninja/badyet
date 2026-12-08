@@ -7,7 +7,6 @@ backup**, which writes to your own Drive.
 Developed by **Deo Trinidad** · **v1.1.0**
 
 - Store-ready legal pages: [`/terms`](public/terms.html) and [`/privacy`](public/privacy.html)
-- Current release notes: [`RELEASE_NOTES.md`](RELEASE_NOTES.md)
 
 ## Features
 
@@ -120,7 +119,8 @@ in memory only. See `/privacy` and `/terms`.
 
 ## Google Drive backup setup
 
-The feature stays hidden until a Google OAuth client ID is configured:
+The card stays inactive (showing *Not configured yet*) until a Google OAuth client ID is
+configured:
 
 1. In Google Cloud Console, create (or pick) a project and enable the **Google Drive API**.
 2. Configure the OAuth consent screen and add the scope
@@ -135,6 +135,42 @@ when it is newer than this device's last change.
 
 > The app-data folder only works for the same Google account and the same OAuth client ID, so use one
 > client ID for every build you want to share backups between (for example web + store wrappers).
+
+### Troubleshooting: “Error 403: access_denied”
+
+```text
+Access blocked: badyet has not completed the Google verification process.
+The app is currently being tested, and can only be accessed by developer-approved testers.
+Error 403: access_denied
+```
+
+This is not a code bug and not a broken client ID — the OAuth consent screen is in **Testing** and
+the Google account that pressed **Connect Google Drive** is not on its test-user list. While the
+publishing status is *Testing*, only listed accounts can consent (up to 100 test users).
+
+Fix it in the Google Cloud Console, either way:
+
+1. **Add the account as a test user** (fastest, right for beta testing) — Google Auth Platform →
+   **Audience** → **Test users** → **Add users**, enter the exact Google account you sign in with,
+   **Save**, then retry. With multiple accounts in the browser it is easy to authorize one and pick
+   another in the account chooser.
+2. **Publish the app** (needed before store release) — Audience → **Publish app** sets the status to
+   *In production*. Badyet only requests `drive.appdata`, which Google lists as a **non-sensitive
+   scope**, so it needs only basic verification — no sensitive/restricted-scope review, demo video,
+   or security assessment. The published app can then be used by any Google account.
+
+Other things to check if sign-in still fails:
+
+- The account you pick in the chooser is the one you added as a tester.
+- **Google Drive API** is enabled for the project, and the origin you opened Badyet on
+  (`http://localhost:5173` or the deployed domain) is listed under the client's *Authorized
+  JavaScript origins*.
+- In Testing mode the consent screen also shows an “unverified app” warning and test grants expire
+  after 7 days — reconnecting is expected.
+
+The app now names this cause directly: a refused connect shows *“Google blocked this account. If
+Google showed "Error 403: access_denied", this Google account is not on your OAuth app's test-user
+list…”* instead of a generic failure.
 
 ## Deployment
 
@@ -151,8 +187,7 @@ both URLs respond with HTML (not the SPA shell) before submitting to an app stor
 
 ## Version history
 
-The current version lives in `package.json` and is shown in the app footer. Every release is
-documented in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+The current version lives in `package.json` and is shown in the app footer.
 
 | Version | Summary                                                    |
 | ------- | ---------------------------------------------------------- |
