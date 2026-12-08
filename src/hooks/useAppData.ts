@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Category, Expense, Goal, Settings } from '../types'
+import type { Category, Expense, Goal, Settings, SyncPayload } from '../types'
 import { openAppDb, deleteAppDatabase, type AppDb, type StorageMode } from '../db/db'
 import { defaultCategories, freshSettings, normalizeSettings } from '../db/seed'
 import { newId } from '../lib/id'
+import { markLocalChange } from '../lib/drive'
 
 export interface AppDataState {
   loading: boolean
@@ -82,6 +83,7 @@ export function useAppData() {
   const saveSettings = useCallback(async (patch: Partial<Omit<Settings, 'id'>>) => {
     const next: Settings = { ...stateRef.current.settings, ...patch, id: 'app' }
     await requireDb().put('settings', next)
+    markLocalChange()
     setState((current) => ({ ...current, settings: next }))
     return next
   }, [requireDb])
@@ -90,6 +92,7 @@ export function useAppData() {
     async (input: NewExpense) => {
       const expense: Expense = { ...input, id: newId(), createdAt: Date.now() }
       await requireDb().put('expenses', expense)
+      markLocalChange()
       setState((current) => ({ ...current, expenses: [...current.expenses, expense] }))
       return expense
     },
@@ -99,6 +102,7 @@ export function useAppData() {
   const deleteExpense = useCallback(
     async (id: string) => {
       await requireDb().remove('expenses', id)
+      markLocalChange()
       setState((current) => ({
         ...current,
         expenses: current.expenses.filter((expense) => expense.id !== id)
@@ -110,6 +114,7 @@ export function useAppData() {
   const saveCategory = useCallback(
     async (category: Category) => {
       await requireDb().put('categories', category)
+      markLocalChange()
       setState((current) => {
         const exists = current.categories.some((item) => item.id === category.id)
         return {
@@ -126,6 +131,7 @@ export function useAppData() {
   const deleteCategory = useCallback(
     async (id: string) => {
       await requireDb().remove('categories', id)
+      markLocalChange()
       setState((current) => ({
         ...current,
         categories: current.categories.filter((category) => category.id !== id)
@@ -137,6 +143,7 @@ export function useAppData() {
   const saveGoal = useCallback(
     async (goal: Goal) => {
       await requireDb().put('goals', goal)
+      markLocalChange()
       setState((current) => {
         const exists = current.goals.some((item) => item.id === goal.id)
         return {
@@ -153,6 +160,7 @@ export function useAppData() {
   const deleteGoal = useCallback(
     async (id: string) => {
       await requireDb().remove('goals', id)
+      markLocalChange()
       setState((current) => ({ ...current, goals: current.goals.filter((goal) => goal.id !== id) }))
     },
     [requireDb]
@@ -171,6 +179,7 @@ export function useAppData() {
     for (const category of categories) {
       await db.put('categories', category)
     }
+    markLocalChange()
     setState((current) => ({
       ...current,
       settings,
@@ -181,9 +190,30 @@ export function useAppData() {
     }))
   }, [requireDb])
 
+  const replaceAll = useCallback(
+    async (payload: SyncPayload) => {
+      const db = requireDb()
+      await db.clearAll()
+      await db.put('settings', payload.settings)
+      for (const category of payload.categories) await db.put('categories', category)
+      for (const expense of payload.expenses) await db.put('expenses', expense)
+      for (const goal of payload.goals) await db.put('goals', goal)
+      setState((current) => ({
+        ...current,
+        settings: payload.settings,
+        categories: payload.categories,
+        expenses: payload.expenses,
+        goals: payload.goals,
+        error: null
+      }))
+    },
+    [requireDb]
+  )
+
   return {
     ...state,
     reload: load,
+    replaceAll,
     saveSettings,
     addExpense,
     deleteExpense,

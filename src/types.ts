@@ -51,4 +51,15 @@ export interface Goal {
   savedAmount: number
 }
 
-export type Route = 'dashboard' | 'budget' | 'add' | 'goals' | 'history' | 'setup'
+export type Route = 'dashboard' | 'budget' | 'add' | 'goals' | 'history' | 'setup' | 'legal'
+
+/** Snapshot of everything Badyet stores, used for Google Drive backup. */
+export interface SyncPayload {
+  app: 'badyet'
+  version: 1
+  updatedAt: number
+  settings: Settings
+  categories: Category[]
+  expenses: Expense[]
+  goals: Goal[]
+}
