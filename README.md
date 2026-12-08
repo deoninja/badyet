@@ -93,17 +93,19 @@ Open the local URL printed by Vite.
 ## Project structure
 
 ```text
-src/
-  components/   Shared UI: layout, selects, date picker, icons, Drive card
-  db/           IndexedDB/localStorage adapter and seed data
-  hooks/        App data loading, Drive sync controller, PWA helpers
-  lib/          Budget math, dates, money formatting, summaries, Drive client
-  screens/      Dashboard, Budget, AddExpense, Goals, History, Setup, Legal
-  App.tsx       Route state and data wiring
-  styles.css    Global theme and responsive styles
-public/
-  terms.html    Standalone Terms & Conditions page
-  privacy.html  Standalone Privacy Policy page
+project/
+├── src/
+│   ├── components/
+│   ├── db/
+│   ├── hooks/
+│   ├── lib/
+│   ├── screens/
+│   ├── App.tsx
+│   └── styles.css
+│
+└── public/
+    ├── terms.html
+    └── privacy.html
 ```
 
 ## Data and privacy
