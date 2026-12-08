@@ -8,6 +8,10 @@ const API = 'https://www.googleapis.com'
 const LOCAL_STAMP_KEY = 'badyet:drive:localUpdatedAt'
 const LAST_SYNC_KEY = 'badyet:drive:lastSyncedAt'
 
+/** Shown when Google refuses the account before the consent screen appears. */
+const NOT_A_TEST_USER_HINT =
+  'If Google showed "Error 403: access_denied", this Google account is not on your OAuth app\'s test-user list. Add it in Google Cloud Console → Google Auth Platform → Audience → Test users, or publish the app to production.'
+
 export const driveConfigured = CLIENT_ID.length > 0
 
 interface TokenResponse {
@@ -39,8 +43,6 @@ declare global {
 
 export interface DriveFile {
   id: string
-  name?: string
-  modifiedTime?: string
 }
 
 let token: { value: string; expiresAt: number } | null = null
@@ -68,10 +70,6 @@ export function hasDriveToken(): boolean {
   return Boolean(token && token.expiresAt > Date.now())
 }
 
-export function forgetDriveToken(): void {
-  token = null
-}
-
 export async function connectDrive(): Promise<void> {
   if (!driveConfigured) throw new Error('Google Drive sync is not configured for this build.')
   await loadGoogleIdentity()
@@ -84,7 +82,11 @@ export async function connectDrive(): Promise<void> {
       scope: SCOPE,
       callback: (response) => {
         if (!response.access_token) {
-          reject(new Error(response.error_description ?? response.error ?? 'Google sign-in failed.'))
+          const code = response.error ?? ''
+          const detail = response.error_description ?? (code || 'Google sign-in failed.')
+          reject(
+            new Error(code === 'access_denied' ? `Google blocked this account. ${NOT_A_TEST_USER_HINT}` : detail)
+          )
           return
         }
         const lifetime = Number(response.expires_in ?? 3600)
@@ -94,7 +96,18 @@ export async function connectDrive(): Promise<void> {
         }
         resolve()
       },
-      error_callback: (error) => reject(new Error(error.message ?? 'Google sign-in was closed.'))
+      error_callback: (error) => {
+        const type = error.type ?? ''
+        if (type === 'access_denied') {
+          reject(new Error(`Google blocked this account. ${NOT_A_TEST_USER_HINT}`))
+        } else if (type === 'popup_closed') {
+          reject(
+            new Error(`Google sign-in closed before it finished. ${NOT_A_TEST_USER_HINT}`)
+          )
+        } else {
+          reject(new Error(error.message ?? 'Google sign-in failed.'))
+        }
+      }
     })
     client.requestAccessToken({ prompt: '' })
   })
@@ -183,7 +196,7 @@ export async function findBackupFile(): Promise<DriveFile | null> {
   const params = new URLSearchParams({
     spaces: 'appDataFolder',
     q: `name='${FILE_NAME}' and trashed=false`,
-    fields: 'files(id,name,modifiedTime)',
+    fields: 'files(id)',
     pageSize: '1'
   })
   const response = await driveFetch(`/drive/v3/files?${params.toString()}`)
@@ -226,22 +239,16 @@ export async function downloadBackup(fileId: string): Promise<SyncPayload> {
   return parsePayload(await response.text())
 }
 
-export async function uploadBackup(
-  payload: SyncPayload,
-  fileId?: string
-): Promise<DriveFile> {
+export async function uploadBackup(payload: SyncPayload, fileId?: string): Promise<void> {
   const json = JSON.stringify(payload)
 
   if (fileId) {
-    const response = await driveFetch(
-      `/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,name,modifiedTime`,
-      {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-        body: json
-      }
-    )
-    return (await response.json()) as DriveFile
+    await driveFetch(`/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: json
+    })
+    return
   }
 
   const boundary = `badyet-${Date.now().toString(16)}`
@@ -259,13 +266,9 @@ export async function uploadBackup(
     ''
   ].join('\r\n')
 
-  const response = await driveFetch(
-    '/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-      body
-    }
-  )
-  return (await response.json()) as DriveFile
+  await driveFetch('/upload/drive/v3/files?uploadType=multipart', {
+    method: 'POST',
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body
+  })
 }

@@ -1,12 +1,7 @@
 import type { DriveSyncController } from '../hooks/useDriveSync'
 
 function formatStamp(value: number | null): string {
-  if (!value) return 'Not synced yet'
-  try {
-    return `Last synced ${new Date(value).toLocaleString()}`
-  } catch {
-    return 'Synced'
-  }
+  return value ? `Last synced ${new Date(value).toLocaleString()}` : 'Not synced yet'
 }
 
 export function DriveSync({ drive }: { drive: DriveSyncController }) {

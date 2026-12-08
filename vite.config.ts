@@ -11,7 +11,8 @@ export default defineConfig({
       manifest: {
         name: 'Badyet — Budget + Expense Tracker',
         short_name: 'Badyet',
-        description: 'Offline-first budget and expense tracking. Your data never leaves this device.',
+        description:
+          'Offline-first budget and expense tracker. Your budget stays on your device.',
         theme_color: '#0F241B',
         background_color: '#F3EEE3',
         display: 'standalone',

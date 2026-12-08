@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Category, Expense, Goal, Settings, SyncPayload } from '../types'
 import {
   connectDrive,
@@ -60,11 +60,6 @@ export function useDriveSync(source: SyncSource): DriveSyncController {
   const [error, setError] = useState<string | null>(null)
   const [lastSyncedAt, setLastSynced] = useState<number | null>(readLastSyncedAt)
 
-  useEffect(() => {
-    if (!driveConfigured) return
-    setConnected(hasDriveToken())
-  }, [])
-
   const syncNow = useCallback(async () => {
     if (!driveConfigured) {
       setError('Google Drive sync is not configured for this build.')
@@ -111,17 +106,12 @@ export function useDriveSync(source: SyncSource): DriveSyncController {
   }, [])
 
   const connect = useCallback(async () => {
-    if (!driveConfigured) {
-      setError('Google Drive sync is not configured for this build.')
-      return
-    }
     setBusy(true)
     setError(null)
     setMessage(null)
     try {
       await connectDrive()
       setConnected(true)
-      setMessage('Connected. Syncing…')
       await syncNow()
     } catch (connectError) {
       setConnected(false)
