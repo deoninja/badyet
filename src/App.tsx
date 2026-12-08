@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { BudgetMethod, Route, Settings } from './types'
 import { useAppData, type NewExpense } from './hooks/useAppData'
+import { useDriveSync } from './hooks/useDriveSync'
 import { useOnline } from './hooks/usePwa'
 import { METHODS } from './lib/budget'
 import { payPeriodFor, todayISO } from './lib/date'
@@ -13,6 +14,7 @@ import { AddExpense } from './screens/AddExpense'
 import { Goals } from './screens/Goals'
 import { History } from './screens/History'
 import { Setup } from './screens/Setup'
+import { Legal } from './screens/Legal'
 import { Analytics } from '@vercel/analytics/react'
 
 interface Toast {
@@ -26,6 +28,13 @@ function readError(error: unknown): string {
 
 export default function App() {
   const data = useAppData()
+  const drive = useDriveSync({
+    settings: data.settings,
+    categories: data.categories,
+    expenses: data.expenses,
+    goals: data.goals,
+    replaceAll: data.replaceAll
+  })
   const online = useOnline()
   const [route, setRoute] = useState<Route>('dashboard')
   const [periodStart, setPeriodStart] = useState(todayISO())
@@ -206,8 +215,15 @@ export default function App() {
         ) : null}
 
         {route === 'setup' ? (
-          <Setup settings={data.settings} onSave={saveSetup} onReset={resetAll} onStartTour={handleStartTour} />
+          <Setup settings={data.settings}             onSave={saveSetup}
+            onReset={resetAll}
+            onStartTour={handleStartTour}
+            onOpenLegal={() => setRoute('legal')}
+            drive={drive}
+          />
         ) : null}
+
+        {route === 'legal' ? <Legal onBack={() => setRoute('setup')} /> : null}
       </Layout>
 
       <InstallPrompt />

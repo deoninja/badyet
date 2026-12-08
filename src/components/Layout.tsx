@@ -82,8 +82,18 @@ export function Layout({
           <p className="muted xsmall">
             No accounts. No sync. Your data stays in this browser.
           </p>
+          <button
+            type="button"
+            className="legal-link xsmall"
+            onClick={() => onNavigate('legal')}
+          >
+            Terms &amp; Privacy
+          </button>
           <p className="credit xsmall">
-            Developed by <strong>Deo Trinidad</strong> <span className="muted">v1.0.2</span>
+            Developed by <strong>Deo Trinidad</strong> <span className="muted">v1.1.0</span>
+          </p>
+          <p className="credit xsmall muted">
+            © {new Date().getFullYear()} Badyet. All rights reserved.
           </p>
         </div>
       </aside>

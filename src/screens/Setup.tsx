@@ -9,6 +9,8 @@ import { DownloadIcon } from '../components/icons'
 import { Select } from '../components/Select'
 import { DatePicker } from '../components/DatePicker'
 import { ErrorText, ScreenHead, useArmed } from '../components/ui'
+import { DriveSync } from '../components/DriveSync'
+import type { DriveSyncController } from '../hooks/useDriveSync'
 
 function readError(error: unknown): string {
   return error instanceof Error ? error.message : 'Could not save your settings.'
@@ -19,9 +21,18 @@ interface SetupProps {
   onSave: (patch: Partial<Omit<Settings, 'id'>>) => Promise<void>
   onReset: () => Promise<void>
   onStartTour: () => void
+  onOpenLegal: () => void
+  drive: DriveSyncController
 }
 
-export function Setup({ settings, onSave, onReset, onStartTour }: SetupProps) {
+export function Setup({
+  settings,
+  onSave,
+  onReset,
+  onStartTour,
+  onOpenLegal,
+  drive
+}: SetupProps) {
   const [income, setIncome] = useState(String(settings.payAmount))
   const [frequency, setFrequency] = useState<PayFrequency>(settings.payFrequency)
   const [anchor, setAnchor] = useState(settings.payAnchor || todayISO())
@@ -252,8 +263,9 @@ export function Setup({ settings, onSave, onReset, onStartTour }: SetupProps) {
           </div>
         </div>
         <p className="muted small">
-          Everything you enter stays on this device. There is no backend, no account, and no sync —
-          clearing site data will erase everything.
+          Everything you enter stays on this device. There is no Badyet account or server — clearing
+          site data erases everything. The only way data leaves this device is the optional Google
+          Drive backup below, which you control.
         </p>
 
         <div className="data-actions">
@@ -288,6 +300,9 @@ export function Setup({ settings, onSave, onReset, onStartTour }: SetupProps) {
           Reset removes every expense, goal, and custom category, then restores the default 30,000
           monthly pay and starter categories. It cannot be undone.
         </p>
+        <button type="button" className="legal-inline-link xsmall" onClick={onOpenLegal}>
+          Read the Terms &amp; Conditions and Privacy Policy
+        </button>
 
         <section className="card card-pad data-card feedback-section">
           <div className="section-head">
@@ -329,8 +344,12 @@ export function Setup({ settings, onSave, onReset, onStartTour }: SetupProps) {
 
       </section>
 
+      <DriveSync drive={drive} />
+
       <p className="screen-footnote">
-        Developed by <strong>Deo Trinidad</strong> · Badyet v1.0.2
+        Developed by <strong>Deo Trinidad</strong> · Badyet v1.1.0
+        <br />
+        © {new Date().getFullYear()} Badyet. All rights reserved.
       </p>
     </div>
   )

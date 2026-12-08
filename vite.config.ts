@@ -34,6 +34,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/(terms|privacy)(\.html)?$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true
